@@ -1,18 +1,18 @@
 --!nonstrict
--- GameHub UI | v1.2.0
+-- GameHub UI | v1.3.0
 -- Client-side, dependency-free Roblox UI components.
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
-local Library = { Version = "1.2.0" }
+local Library = { Version = "1.3.0" }
 
 local C = {
     Background = Color3.fromRGB(13, 16, 18),
     Panel = Color3.fromRGB(19, 25, 28),
     Field = Color3.fromRGB(24, 32, 36),
-    Border = Color3.fromRGB(65, 103, 109),
+    Border = Color3.fromRGB(58, 94, 101),
     Text = Color3.fromRGB(237, 245, 249),
     Muted = Color3.fromRGB(150, 172, 179),
-    Accent = Color3.fromRGB(25, 235, 240),
+    Accent = Color3.fromRGB(0, 238, 245),
 }
 
 local function create(class, parent, props)
@@ -108,10 +108,10 @@ function Library:CreateWindow(config)
         Name = "Window", BackgroundColor3 = C.Background,
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(config.Width or 760, config.Height or 480),
+        Size = UDim2.fromOffset(config.Width or 720, config.Height or 450),
     })
     W.Frame = root
-    border(root)
+    accent(border(root), "Color")
     local scale = create("UIScale", root, { Scale = 1 })
     local requestedScale = 1
     local fullSize = root.Size
@@ -190,6 +190,20 @@ function Library:CreateWindow(config)
         end
         for _, tab in ipairs(self.Tabs) do tab:_paint() end
     end
+    function W:SetTransparency(value)
+        local transparency = math.clamp(value, 0, 0.8)
+        root.BackgroundTransparency = transparency
+        header.BackgroundTransparency = transparency
+        body.BackgroundTransparency = transparency
+        sidebar.BackgroundTransparency = transparency
+        for _, descendant in ipairs(content:GetDescendants()) do
+            if descendant:IsA("Frame") and descendant.Name == "GroupPanel" then
+                descendant.BackgroundTransparency = transparency
+            end
+        end
+        self.Transparency = transparency
+    end
+
     function W:SetTitle(value) title.Text = tostring(value) end
     function W:SetScale(value) requestedScale = math.clamp(value, 0.5, 2); fit() end
     function W:SetVisible(value) gui.Enabled = value == true end
@@ -229,12 +243,16 @@ function Library:CreateWindow(config)
         local tab = { Name = o.Name or "Tab" }
         local page = frame(content, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
         local nav = button(sidebar, o.Icon or tab.Name:sub(1, 2), { Size = UDim2.new(1, 0, 0, 42), TextSize = 20 }, function() tab:Select() end)
+        local indicator = accent(frame(nav, {
+            Size = UDim2.new(0, 3, 1, 0),
+            Visible = false,
+        }), "BackgroundColor3")
         local columns = {}
         for i = 1, 2 do
             local column = create("ScrollingFrame", page, {
-                Position = UDim2.new((i - 1) * 0.5, 0, 0, 0),
-                Size = UDim2.new(0.5, 0, 1, 0), BackgroundTransparency = 1,
-                BorderSizePixel = 0, ScrollBarThickness = 3,
+                Position = UDim2.new(i == 1 and 0 or 0.45, 0, 0, 0),
+                Size = UDim2.new(i == 1 and 0.45 or 0.55, 0, 1, 0), BackgroundTransparency = 1,
+                BorderSizePixel = 0, ScrollBarThickness = 5,
                 CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
             })
             accent(column, "ScrollBarImageColor3")
@@ -246,6 +264,7 @@ function Library:CreateWindow(config)
             local selected = W.Selected == self
             nav.TextColor3 = selected and W.Accent or C.Muted
             nav.BackgroundColor3 = selected and C.Field or C.Panel
+            indicator.Visible = selected
             page.Visible = selected
         end
         function tab:Select()
@@ -256,16 +275,49 @@ function Library:CreateWindow(config)
             g = options(g)
             local group = {}
             local panel = frame(columns[g.Side == "Right" and 2 or 1], {
-                BackgroundColor3 = C.Panel, Size = UDim2.new(1, -2, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+                Name = "GroupPanel",
+                BackgroundColor3 = C.Panel,
+                BackgroundTransparency = W.Transparency or 0,
+                Size = UDim2.new(1, -2, 0, 0),
+                AutomaticSize = Enum.AutomaticSize.Y,
             })
             border(panel)
+            accent(frame(panel, {
+                Size = UDim2.new(1, 0, 0, 1),
+                LayoutOrder = -1,
+            }), "BackgroundColor3")
             stack(panel, 0)
-            local heading = frame(panel, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30) })
+            local heading = frame(panel, { LayoutOrder = 0, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30) })
             text(heading, (g.Icon and g.Icon .. "  " or "") .. (g.Name or "Group"), { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), TextSize = 17 })
             frame(heading, { Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.Border })
-            local items = frame(panel, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 })
+            local items = frame(panel, { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 })
             pad(items, 9)
-            stack(items, 7)
+            stack(items, 4)
+            local collapsed = false
+            local collapseButton = text(heading, "^", {
+                Position = UDim2.new(1, -28, 0, 0),
+                Size = UDim2.fromOffset(26, 30),
+                TextXAlignment = Enum.TextXAlignment.Center,
+                TextSize = 20,
+            }, "TextButton")
+            accent(collapseButton, "TextColor3")
+            collapseButton.AutoButtonColor = false
+
+            function group:SetCollapsed(value)
+                collapsed = value == true
+                items.Visible = not collapsed
+                collapseButton.Text = collapsed and "v" or "^"
+            end
+
+            function group:IsCollapsed()
+                return collapsed
+            end
+
+            connect(collapseButton.Activated, function()
+                group:SetCollapsed(not collapsed)
+            end)
+            group:SetCollapsed(g.Collapsed == true)
+
             local function row(height)
                 return frame(items, { Size = UDim2.new(1, 0, 0, height or 23), BackgroundTransparency = 1 })
             end
@@ -300,10 +352,34 @@ function Library:CreateWindow(config)
                 function h:Destroy() r:Destroy() end
                 return h
             end
+            function group:CreateButtonRow(left, right)
+                left = options(left)
+                right = options(right)
+                local r = row(24)
+                local handles = {}
+                for index, definition in ipairs({ left, right }) do
+                    local h = {}
+                    button(r, definition.Name or "Button", {
+                        Position = UDim2.new((index - 1) * 0.5, index == 2 and 3 or 0, 0, 0),
+                        Size = UDim2.new(0.5, -3, 1, 0),
+                    }, function()
+                        h:Fire()
+                    end)
+                    function h:Fire()
+                        invoke(definition.Callback)
+                    end
+                    function h:Destroy()
+                        r:Destroy()
+                    end
+                    handles[index] = h
+                end
+                return handles[1], handles[2]
+            end
+
             function group:CreateToggle(o)
                 o = options(o)
                 local r = row(22)
-                local mark = button(r, "", { Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(1, 2) }, function() end)
+                local mark = button(r, "", { Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(1, 3) }, function() end)
                 local label = text(r, o.Name or "Toggle", { Position = UDim2.fromOffset(27, 0), Size = UDim2.new(1, -27, 1, 0) }, "TextButton")
                 label.AutoButtonColor = false
                 local h = handle(r, o, false, function(v)
@@ -325,14 +401,14 @@ function Library:CreateWindow(config)
                 assert(hi > lo, "Slider Max must exceed Min")
                 local step = o.Increment or 1
                 assert(step > 0, "Slider Increment must be positive")
-                local r = row(43)
+                local r = row(39)
                 text(r, o.Name or "Slider", { Size = UDim2.new(1, -65, 0, 23) })
                 local value = text(r, "", { Position = UDim2.new(1, -58, 0, 0), Size = UDim2.fromOffset(58, 22), TextXAlignment = Enum.TextXAlignment.Center, BackgroundTransparency = 0, BackgroundColor3 = C.Field })
                 border(value)
-                local bar = frame(r, { Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = C.Field, Active = true })
+                local bar = frame(r, { Position = UDim2.fromOffset(0, 29), Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = C.Field, Active = true })
                 border(bar)
                 local fill = accent(frame(bar, { Size = UDim2.fromScale(0, 1) }), "BackgroundColor3")
-                local knob = accent(frame(bar, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(10, 12) }), "BackgroundColor3")
+                local knob = accent(frame(bar, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(10, 10) }), "BackgroundColor3")
                 border(knob, C.Text)
                 local h = handle(r, o, lo, function(v)
                     local fraction = (v - lo) / (hi - lo)
@@ -425,11 +501,14 @@ function Library:CreateWindow(config)
                 end)
                 h = handle(r, o, Enum.KeyCode.Unknown, function(v) b.Text = v.Name end)
                 connect(UIS.InputBegan, function(i, processed)
-                    if not r.Parent or i.KeyCode == Enum.KeyCode.Unknown then return end
+                    if not r:IsDescendantOf(gui) or i.KeyCode == Enum.KeyCode.Unknown then return end
                     if W.Capturing == h then
-                        W.Capturing = nil; h:Set(i.KeyCode); return
+                        W.Capturing = nil
+                        W.LastCapturedInput = i
+                        h:Set(i.KeyCode)
+                        return
                     end
-                    if not W.Capturing and not processed and not UIS:GetFocusedTextBox() and i.KeyCode == h:Get() then invoke(o.OnPressed) end
+                    if not W.Capturing and W.LastCapturedInput ~= i and not processed and not UIS:GetFocusedTextBox() and i.KeyCode == h:Get() then invoke(o.OnPressed) end
                 end)
                 h:Set(o.Default or Enum.KeyCode.F, true)
                 return h
@@ -456,7 +535,12 @@ function Library:CreateWindow(config)
                 h:Set(o.Default or W.Accent, true)
                 return h
             end
-            function group:Destroy() panel:Destroy() end
+            function group:Destroy()
+                if W.Capturing and W.Capturing.Instance:IsDescendantOf(panel) then
+                    W.Capturing = nil
+                end
+                panel:Destroy()
+            end
             return group
         end
         table.insert(W.Tabs, tab)

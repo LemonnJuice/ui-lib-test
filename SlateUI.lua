@@ -1,18 +1,18 @@
 --!nonstrict
--- GameHub UI | v1.3.0
+-- GameHub UI | v2.4.0
 -- Client-side, dependency-free Roblox UI components.
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
-local Library = { Version = "1.3.0" }
+local Library = { Version = "2.4.0" }
 
 local C = {
     Background = Color3.fromRGB(13, 16, 18),
-    Panel = Color3.fromRGB(19, 25, 28),
-    Field = Color3.fromRGB(24, 32, 36),
-    Border = Color3.fromRGB(58, 94, 101),
+    Panel = Color3.fromRGB(15, 20, 26),
+    Field = Color3.fromRGB(19, 26, 33),
+    Border = Color3.fromRGB(76, 96, 115),
     Text = Color3.fromRGB(237, 245, 249),
     Muted = Color3.fromRGB(150, 172, 179),
-    Accent = Color3.fromRGB(0, 238, 245),
+    Accent = Color3.fromRGB(0, 174, 239),
 }
 
 local function create(class, parent, props)
@@ -22,6 +22,10 @@ local function create(class, parent, props)
     end
     object.Parent = parent
     return object
+end
+
+local function corner(object, radius)
+    return create("UICorner", object, { CornerRadius = UDim.new(0, radius or 3) })
 end
 
 local function border(object, color)
@@ -99,7 +103,7 @@ function Library:CreateWindow(config)
         return object
     end
     local gui = create("ScreenGui", parent, {
-        Name = "GameHubUI", ResetOnSpawn = false,
+        Name = "GameHubBlue", ResetOnSpawn = false,
         ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
         DisplayOrder = 100, IgnoreGuiInset = true,
     })
@@ -108,7 +112,7 @@ function Library:CreateWindow(config)
         Name = "Window", BackgroundColor3 = C.Background,
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(config.Width or 720, config.Height or 450),
+        Size = UDim2.fromOffset(config.Width or 760, config.Height or 490),
     })
     W.Frame = root
     accent(border(root), "Color")
@@ -147,6 +151,7 @@ function Library:CreateWindow(config)
         props.TextXAlignment = Enum.TextXAlignment.Center
         props.AutoButtonColor = false
         local b = text(parentObject, caption, props, "TextButton")
+        corner(b, 3)
         local stroke = border(b)
         connect(b.MouseEnter, function() stroke.Color = W.Accent end)
         connect(b.MouseLeave, function() stroke.Color = C.Border end)
@@ -160,12 +165,12 @@ function Library:CreateWindow(config)
         BackgroundColor3 = C.Background,
     })
     border(body)
-    local sidebar = frame(body, { Size = UDim2.new(0, 55, 1, 0), BackgroundColor3 = C.Panel })
+    local sidebar = frame(body, { Size = UDim2.new(0, 120, 1, 0), BackgroundColor3 = C.Panel })
     border(sidebar)
     pad(sidebar, 4)
     stack(sidebar, 5)
     local content = frame(body, {
-        Position = UDim2.fromOffset(56, 0), Size = UDim2.new(1, -56, 1, 0),
+        Position = UDim2.fromOffset(121, 0), Size = UDim2.new(1, -121, 1, 0),
         BackgroundTransparency = 1,
     })
     local dragging, origin, start = false, nil, nil
@@ -204,8 +209,13 @@ function Library:CreateWindow(config)
         self.Transparency = transparency
     end
 
-    function W:SetTitle(value) title.Text = tostring(value) end
-    function W:SetScale(value) requestedScale = math.clamp(value, 0.5, 2); fit() end
+    function W:SetTitle(value)
+        title.Text = tostring(value)
+    end
+    function W:SetScale(value)
+        requestedScale = math.clamp(value, 0.5, 2)
+        fit()
+    end
     function W:SetVisible(value) gui.Enabled = value == true end
     function W:Toggle() self:SetVisible(not gui.Enabled) end
     function W:SetToggleKey(key) self.ToggleKey = key end
@@ -242,7 +252,20 @@ function Library:CreateWindow(config)
         o = options(o)
         local tab = { Name = o.Name or "Tab" }
         local page = frame(content, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
-        local nav = button(sidebar, o.Icon or tab.Name:sub(1, 2), { Size = UDim2.new(1, 0, 0, 42), TextSize = 20 }, function() tab:Select() end)
+        local nav = text(sidebar, "", {
+            Size = UDim2.new(1, 0, 0, 40),
+            BackgroundTransparency = 0,
+            BackgroundColor3 = C.Panel,
+            AutoButtonColor = false,
+        }, "TextButton")
+        corner(nav, 4)
+        local navLabel = text(nav, (o.Icon or "▪") .. "  " .. tab.Name, {
+            Position = UDim2.fromOffset(10, 0),
+            Size = UDim2.new(1, -12, 1, 0),
+        })
+        connect(nav.Activated, function()
+            tab:Select()
+        end)
         local indicator = accent(frame(nav, {
             Size = UDim2.new(0, 3, 1, 0),
             Visible = false,
@@ -262,8 +285,8 @@ function Library:CreateWindow(config)
         end
         function tab:_paint()
             local selected = W.Selected == self
-            nav.TextColor3 = selected and W.Accent or C.Muted
-            nav.BackgroundColor3 = selected and C.Field or C.Panel
+            navLabel.TextColor3 = selected and C.Text or C.Muted
+            nav.BackgroundColor3 = selected and C.Panel:Lerp(W.Accent, 0.25) or C.Panel
             indicator.Visible = selected
             page.Visible = selected
         end
@@ -281,14 +304,19 @@ function Library:CreateWindow(config)
                 Size = UDim2.new(1, -2, 0, 0),
                 AutomaticSize = Enum.AutomaticSize.Y,
             })
+            corner(panel, 3)
             border(panel)
-            accent(frame(panel, {
-                Size = UDim2.new(1, 0, 0, 1),
-                LayoutOrder = -1,
-            }), "BackgroundColor3")
             stack(panel, 0)
             local heading = frame(panel, { LayoutOrder = 0, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30) })
-            text(heading, (g.Icon and g.Icon .. "  " or "") .. (g.Name or "Group"), { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), TextSize = 17 })
+            accent(frame(heading, {
+                Position = UDim2.fromOffset(10, 10),
+                Size = UDim2.fromOffset(9, 9),
+            }), "BackgroundColor3")
+            text(heading, g.Name or "Group", {
+                Position = UDim2.fromOffset(27, 0),
+                Size = UDim2.new(1, -55, 1, 0),
+                TextSize = 17,
+            })
             frame(heading, { Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.Border })
             local items = frame(panel, { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 })
             pad(items, 9)
@@ -319,7 +347,17 @@ function Library:CreateWindow(config)
             group:SetCollapsed(g.Collapsed == true)
 
             local function row(height)
-                return frame(items, { Size = UDim2.new(1, 0, 0, height or 23), BackgroundTransparency = 1 })
+                local r = frame(items, {
+                    Size = UDim2.new(1, 0, 0, height or 23),
+                    BackgroundTransparency = 1,
+                })
+                frame(r, {
+                    Position = UDim2.new(0, 0, 1, 1),
+                    Size = UDim2.new(1, 0, 0, 1),
+                    BackgroundColor3 = C.Border,
+                    BackgroundTransparency = 0.45,
+                })
+                return r
             end
             local function handle(r, o, initial, render)
                 local h = { Value = initial, Instance = r }
@@ -376,7 +414,7 @@ function Library:CreateWindow(config)
                 return handles[1], handles[2]
             end
 
-            function group:CreateToggle(o)
+            function group:CreateCheckbox(o)
                 o = options(o)
                 local r = row(22)
                 local mark = button(r, "", { Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(1, 3) }, function() end)
@@ -395,20 +433,59 @@ function Library:CreateWindow(config)
                 table.insert(W.ThemeRefresh, function() if r.Parent then h:Set(h:Get(), true) end end)
                 return h
             end
+            function group:CreateToggle(o)
+                o = options(o)
+                local r = row(25)
+                local label = text(r, o.Name or "Toggle", {
+                    Size = UDim2.new(1, -48, 1, 0),
+                }, "TextButton")
+                label.AutoButtonColor = false
+                local track = text(r, "", {
+                    Position = UDim2.new(1, -38, 0, 2),
+                    Size = UDim2.fromOffset(38, 21),
+                    BackgroundTransparency = 0,
+                    AutoButtonColor = false,
+                }, "TextButton")
+                corner(track, 12)
+                local knob = frame(track, {
+                    Size = UDim2.fromOffset(17, 17),
+                    BackgroundColor3 = C.Text,
+                })
+                corner(knob, 10)
+                local h = handle(r, o, false, function(v)
+                    track.BackgroundColor3 = v and W.Accent or Color3.fromRGB(53, 61, 67)
+                    knob.Position = UDim2.fromOffset(v and 19 or 2, 2)
+                end)
+                local function click()
+                    h:Set(not h:Get())
+                end
+                connect(track.Activated, click)
+                connect(label.Activated, click)
+                h:Set(o.Default == true, true)
+                table.insert(W.ThemeRefresh, function()
+                    if r.Parent then
+                        h:Set(h:Get(), true)
+                    end
+                end)
+                return h
+            end
+
             function group:CreateSlider(o)
                 o = options(o)
                 local lo, hi = o.Min or 0, o.Max or 100
                 assert(hi > lo, "Slider Max must exceed Min")
                 local step = o.Increment or 1
                 assert(step > 0, "Slider Increment must be positive")
-                local r = row(39)
-                text(r, o.Name or "Slider", { Size = UDim2.new(1, -65, 0, 23) })
+                local r = row(o.Inline and 30 or 39)
+                text(r, o.Name or "Slider", { Size = UDim2.new(o.Inline and 0.45 or 1, o.Inline and 0 or -65, 0, 23) })
                 local value = text(r, "", { Position = UDim2.new(1, -58, 0, 0), Size = UDim2.fromOffset(58, 22), TextXAlignment = Enum.TextXAlignment.Center, BackgroundTransparency = 0, BackgroundColor3 = C.Field })
                 border(value)
-                local bar = frame(r, { Position = UDim2.fromOffset(0, 29), Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = C.Field, Active = true })
-                border(bar)
+                local bar = frame(r, { Position = o.Inline and UDim2.new(0.45, 0, 0, 10) or UDim2.fromOffset(0, 29), Size = o.Inline and UDim2.new(0.55, -68, 0, 6) or UDim2.new(1, 0, 0, 6), BackgroundColor3 = C.Field, Active = true })
+                corner(bar, 4)
                 local fill = accent(frame(bar, { Size = UDim2.fromScale(0, 1) }), "BackgroundColor3")
-                local knob = accent(frame(bar, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(10, 10) }), "BackgroundColor3")
+                corner(fill, 4)
+                local knob = frame(bar, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(11, 11), BackgroundColor3 = C.Text })
+                corner(knob, 2)
                 border(knob, C.Text)
                 local h = handle(r, o, lo, function(v)
                     local fraction = (v - lo) / (hi - lo)
@@ -450,15 +527,15 @@ function Library:CreateWindow(config)
             end
             function group:CreateDropdown(o)
                 o = options(o)
-                local r = row(45)
-                text(r, o.Name or "Dropdown", { Size = UDim2.new(1, 0, 0, 18) })
+                local r = row(27)
+                text(r, o.Name or "Dropdown", { Size = UDim2.new(0.5, 0, 0, 25) })
                 local list = table.clone(o.Options or {})
                 local open = false
-                local menu = frame(r, { Position = UDim2.fromOffset(0, 46), Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = C.Field, Visible = false })
+                local menu = frame(r, { Position = UDim2.new(0.5, 0, 0, 28), Size = UDim2.new(0.5, 0, 0, 0), BackgroundColor3 = C.Field, Visible = false })
                 stack(menu, 2)
                 local selectButton, h
                 local function close()
-                    open = false; menu.Visible = false; r.Size = UDim2.new(1, 0, 0, 45)
+                    open = false; menu.Visible = false; r.Size = UDim2.new(1, 0, 0, 27)
                 end
                 local function caption(v)
                     return (type(v) == "table" and table.concat(v, ", ") or tostring(v or "None")) .. "  ▾"
@@ -476,10 +553,10 @@ function Library:CreateWindow(config)
                         end)
                     end
                     local height = #list * 25
-                    menu.Size = UDim2.new(1, 0, 0, height)
-                    if open then r.Size = UDim2.new(1, 0, 0, 46 + height) end
+                    menu.Size = UDim2.new(0.5, 0, 0, height)
+                    if open then r.Size = UDim2.new(1, 0, 0, 28 + height) end
                 end
-                selectButton = button(r, "None", { Position = UDim2.fromOffset(0, 20), Size = UDim2.new(1, 0, 0, 24) }, function()
+                selectButton = button(r, "None", { Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0.5, 0, 0, 24) }, function()
                     if open then close() else open = true; menu.Visible = true; rebuild() end
                 end)
                 h = handle(r, o, nil, function(v) selectButton.Text = caption(v) end)

@@ -1,15 +1,18 @@
+-- Nexus UI / Crimson Edition
+-- Client-side Luau UI library. No external UI dependencies.
+
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 
 local Library = {}
 local Colors = {
-    Background = Color3.fromRGB(19, 21, 28),
-    Panel = Color3.fromRGB(27, 30, 39),
-    Control = Color3.fromRGB(37, 41, 52),
-    Text = Color3.fromRGB(240, 242, 250),
-    Muted = Color3.fromRGB(158, 166, 185),
-    Accent = Color3.fromRGB(112, 100, 255),
+    Background = Color3.fromRGB(16, 13, 14),
+    Panel = Color3.fromRGB(27, 21, 23),
+    Control = Color3.fromRGB(37, 29, 32),
+    Text = Color3.fromRGB(232, 225, 227),
+    Muted = Color3.fromRGB(148, 124, 128),
+    Accent = Color3.fromRGB(238, 83, 97),
 }
 
 local function create(class, parent, properties)
@@ -22,8 +25,16 @@ local function create(class, parent, properties)
 end
 
 local function round(object, radius)
-    create("UICorner", object, {CornerRadius = UDim.new(0, radius or 8)})
+    create("UICorner", object, {CornerRadius = UDim.new(0, radius or 2)})
     return object
+end
+
+local function outline(object, color)
+    return create("UIStroke", object, {
+        Color = color or Color3.fromRGB(57, 35, 41),
+        Thickness = 1,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+    })
 end
 
 local function animate(object, properties)
@@ -46,7 +57,7 @@ local function text(parent, value, position, size, color)
         Size = size,
         Text = tostring(value or ""),
         TextColor3 = color or Colors.Text,
-        TextSize = 14,
+        TextSize = 12,
         Font = Enum.Font.Gotham,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
@@ -62,14 +73,14 @@ local function button(parent, value, position, size, color)
         Text = value,
         TextColor3 = Colors.Text,
         Font = Enum.Font.GothamMedium,
-        TextSize = 14,
+        TextSize = 12,
         AutoButtonColor = true,
     }))
 end
 
 local function stack(parent, padding)
     return create("UIListLayout", parent, {
-        Padding = UDim.new(0, padding or 8),
+        Padding = UDim.new(0, padding or 5),
         SortOrder = Enum.SortOrder.LayoutOrder,
     })
 end
@@ -99,37 +110,47 @@ function Library:CreateWindow(config)
         BackgroundColor3 = Colors.Background,
         BorderSizePixel = 0,
         ClipsDescendants = true,
-    }), 12)
-    create("UISizeConstraint", main, {MaxSize = Vector2.new(680, 460)})
+    }), 2)
+    create("UISizeConstraint", main, {MaxSize = config.MaxSize or Vector2.new(640, 420)})
+    outline(main)
     local header = create("Frame", main, {
-        Size = UDim2.new(1, 0, 0, 48),
+        Size = UDim2.new(1, 0, 0, 40),
         BackgroundColor3 = Colors.Panel,
         BorderSizePixel = 0,
         Active = true,
     })
-    local title = text(header, config.Title or "Nexus UI", UDim2.fromOffset(16, 0), UDim2.new(1, -110, 1, 0))
+    create("Frame", header, {
+        Size = UDim2.new(1, 0, 0, 3),
+        BackgroundColor3 = accent,
+        BorderSizePixel = 0,
+    })
+    local title = text(header, config.Title or "NEXUS / CRIMSON", UDim2.fromOffset(16, 0), UDim2.new(1, -110, 1, 0))
     title.Font = Enum.Font.GothamBold
-    title.TextSize = 17
+    title.TextSize = 15
     local minimize = button(header, "-", UDim2.new(1, -80, 0, 9), UDim2.fromOffset(32, 30))
     local close = button(header, "X", UDim2.new(1, -40, 0, 9), UDim2.fromOffset(32, 30))
     local body = create("Frame", main, {
-        Position = UDim2.fromOffset(0, 48),
-        Size = UDim2.new(1, 0, 1, -48),
+        Position = UDim2.fromOffset(0, 40),
+        Size = UDim2.new(1, 0, 1, -40),
         BackgroundTransparency = 1,
     })
     local sidebar = create("ScrollingFrame", body, {
-        Position = UDim2.fromOffset(10, 10),
-        Size = UDim2.new(0.28, -10, 1, -20),
+        Position = UDim2.fromOffset(10, 27),
+        Size = UDim2.new(0.23, -10, 1, -49),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         CanvasSize = UDim2.new(),
         AutomaticCanvasSize = Enum.AutomaticSize.Y,
         ScrollBarThickness = 3,
     })
+    local navigation = text(body, "NAVIGATION", UDim2.fromOffset(12, 4), UDim2.new(0.23, -12, 0, 20), Colors.Muted)
+    navigation.TextSize = 10
     stack(sidebar)
+    local footer = text(body, "SYSTEM READY  /  " .. (config.ToggleKey or Enum.KeyCode.RightShift).Name:upper() .. " TO TOGGLE", UDim2.new(0, 12, 1, -20), UDim2.new(1, -24, 0, 16), Colors.Muted)
+    footer.TextSize = 10
     local content = create("Frame", body, {
-        Position = UDim2.new(0.28, 10, 0, 10),
-        Size = UDim2.new(0.72, -20, 1, -20),
+        Position = UDim2.new(0.23, 10, 0, 10),
+        Size = UDim2.new(0.77, -20, 1, -30),
         BackgroundTransparency = 1,
     })
 
@@ -154,7 +175,7 @@ function Library:CreateWindow(config)
         minimized = not minimized
         body.Visible = not minimized
         minimize.Text = minimized and "+" or "-"
-        animate(main, {Size = minimized and UDim2.new(0.92, 0, 0, 48) or UDim2.new(0.92, 0, 0.78, 0)})
+        animate(main, {Size = minimized and UDim2.new(0.92, 0, 0, 40) or UDim2.new(0.92, 0, 0.78, 0)})
     end)
     window:Connect(close.Activated, function()
         window:Destroy()
@@ -207,7 +228,7 @@ function Library:CreateWindow(config)
         }))
         local heading = text(item, options.Title or "Notification", UDim2.fromOffset(12, 8), UDim2.new(1, -24, 0, 20), accent)
         heading.Font = Enum.Font.GothamBold
-        local message = text(item, options.Content or "", UDim2.fromOffset(12, 30), UDim2.new(1, -24, 0, 38))
+        local message = text(item, options.Content or "", UDim2.fromOffset(12, 30), UDim2.new(1, -24, 0, 32))
         message.TextWrapped = true
         animate(item, {BackgroundTransparency = 0})
         task.delay(math.max(0.1, tonumber(options.Duration) or 3), function()
@@ -223,7 +244,17 @@ function Library:CreateWindow(config)
 
     function window:CreateTab(name)
         local tab = {}
-        local nav = button(sidebar, name, UDim2.new(), UDim2.new(1, -5, 0, 38))
+        local nav = button(sidebar, "", UDim2.new(), UDim2.new(1, -5, 0, 32))
+        nav.AutoButtonColor = false
+        local marker = create("Frame", nav, {
+            Size = UDim2.new(0, 3, 1, 0),
+            BackgroundColor3 = accent,
+            BorderSizePixel = 0,
+            Visible = false,
+        })
+        local number = text(nav, string.format("%02d", #self.Tabs + 1), UDim2.fromOffset(9, 0), UDim2.fromOffset(25, 32), Colors.Muted)
+        number.TextSize = 10
+        local navLabel = text(nav, name, UDim2.fromOffset(35, 0), UDim2.new(1, -39, 1, 0), Colors.Muted)
         local page = create("ScrollingFrame", content, {
             Size = UDim2.fromScale(1, 1),
             BackgroundTransparency = 1,
@@ -233,15 +264,22 @@ function Library:CreateWindow(config)
             AutomaticCanvasSize = Enum.AutomaticSize.Y,
             Visible = false,
         })
-        stack(page, 10)
+        stack(page, 7)
         tab.Page = page
         tab.Button = nav
+        tab.Marker = marker
+        tab.Label = navLabel
+        tab.Number = number
         table.insert(self.Tabs, tab)
 
         function tab:Select()
             for _, other in ipairs(window.Tabs) do
                 other.Page.Visible = other == self
-                animate(other.Button, {BackgroundColor3 = other == self and accent or Colors.Control})
+                local selected = other == self
+                other.Marker.Visible = selected
+                animate(other.Button, {BackgroundColor3 = selected and Colors.Control or Colors.Panel})
+                animate(other.Label, {TextColor3 = selected and Colors.Text or Colors.Muted})
+                animate(other.Number, {TextColor3 = selected and accent or Colors.Muted})
             end
         end
         window:Connect(nav.Activated, function() tab:Select() end)
@@ -255,17 +293,18 @@ function Library:CreateWindow(config)
                 BackgroundColor3 = Colors.Panel,
                 BorderSizePixel = 0,
             }))
+            outline(panel)
             create("UIPadding", panel, {
                 PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10),
                 PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10),
             })
             stack(panel)
-            local heading = text(panel, name, UDim2.new(), UDim2.new(1, 0, 0, 24), accent)
+            local heading = text(panel, string.upper(tostring(name or "Section")), UDim2.new(), UDim2.new(1, 0, 0, 24), accent)
             heading.Font = Enum.Font.GothamBold
 
             local function row(height)
                 return round(create("Frame", panel, {
-                    Size = UDim2.new(1, 0, 0, height or 42),
+                    Size = UDim2.new(1, 0, 0, height or 35),
                     BackgroundColor3 = Colors.Control,
                     BorderSizePixel = 0,
                 }))
@@ -291,28 +330,72 @@ function Library:CreateWindow(config)
             end
 
             function section:AddButton(options)
-                local control = button(panel, options.Name or "Button", UDim2.new(), UDim2.new(1, 0, 0, 40))
+                local control = button(panel, options.Name or "Button", UDim2.new(), UDim2.new(1, 0, 0, 34))
                 window:Connect(control.Activated, function() invoke(options.Callback) end)
                 return {SetText = function(_, value) control.Text = tostring(value) end}
             end
 
+            -- Outlined checkbox: the entire row is clickable.
             function section:AddToggle(options)
-                local frame = row()
-                text(frame, options.Name or "Toggle", UDim2.fromOffset(10, 0), UDim2.new(1, -78, 1, 0))
-                local control = button(frame, "", UDim2.new(1, -58, 0.5, -13), UDim2.fromOffset(48, 26))
+                options = options or {}
+                local control = button(panel, "", UDim2.new(), UDim2.new(1, 0, 0, 35))
                 control.AutoButtonColor = false
-                local knob = round(create("Frame", control, {Size = UDim2.fromOffset(20, 20), BackgroundColor3 = Colors.Text, BorderSizePixel = 0}), 10)
+                local checkbox = round(create("Frame", control, {
+                    Position = UDim2.new(0, 11, 0.5, -9),
+                    Size = UDim2.fromOffset(18, 18),
+                    BackgroundColor3 = Colors.Background,
+                    BorderSizePixel = 0,
+                }), 1)
+                local border = outline(checkbox, Colors.Muted)
+                -- Two rotated strokes form a checkmark without image assets.
+                local short = create("Frame", checkbox, {
+                    Position = UDim2.fromOffset(3, 10),
+                    Size = UDim2.fromOffset(6, 2),
+                    Rotation = 45,
+                    BackgroundColor3 = accent,
+                    BackgroundTransparency = 1,
+                    BorderSizePixel = 0,
+                })
+                local long = create("Frame", checkbox, {
+                    Position = UDim2.fromOffset(6, 8),
+                    Size = UDim2.fromOffset(10, 2),
+                    Rotation = -48,
+                    BackgroundColor3 = accent,
+                    BackgroundTransparency = 1,
+                    BorderSizePixel = 0,
+                })
+                text(control, options.Name or "Toggle", UDim2.fromOffset(39, 0), UDim2.new(1, -130, 1, 0))
+                local status = text(control, "", UDim2.new(1, -85, 0, 0), UDim2.fromOffset(74, 35), Colors.Muted)
+                status.TextXAlignment = Enum.TextXAlignment.Right
+                status.TextSize = 10
                 local value = options.Default == true
                 local api = {}
+
                 function api:Set(nextValue, silent)
                     value = nextValue == true
-                    animate(control, {BackgroundColor3 = value and accent or Colors.Panel})
-                    animate(knob, {Position = UDim2.fromOffset(value and 25 or 3, 3)})
+                    status.Text = value and "ENABLED" or "DISABLED"
+                    local color = value and accent or Color3.fromRGB(81, 66, 71)
+                    animate(border, {Color = color})
+                    animate(status, {TextColor3 = value and accent or Colors.Muted})
+                    animate(short, {BackgroundTransparency = value and 0 or 1})
+                    animate(long, {BackgroundTransparency = value and 0 or 1})
                     if not silent then invoke(options.Callback, value) end
                 end
-                function api:Get() return value end
+
+                function api:Get()
+                    return value
+                end
+
+                window:Connect(control.Activated, function()
+                    api:Set(not value)
+                end)
+                window:Connect(control.MouseEnter, function()
+                    animate(control, {BackgroundColor3 = Colors.Control:Lerp(accent, 0.09)})
+                end)
+                window:Connect(control.MouseLeave, function()
+                    animate(control, {BackgroundColor3 = Colors.Control})
+                end)
                 api:Set(value, true)
-                window:Connect(control.Activated, function() api:Set(not value) end)
                 return api
             end
 
@@ -321,12 +404,13 @@ function Library:CreateWindow(config)
                 local maximum = tonumber(options.Max) or 100
                 local step = tonumber(options.Step) or 1
                 assert(maximum > minimum and step > 0, "Invalid slider range")
-                local frame = row(66)
+                local frame = row(54)
                 text(frame, options.Name or "Slider", UDim2.fromOffset(10, 4), UDim2.new(1, -100, 0, 25))
                 local readout = text(frame, "", UDim2.new(1, -90, 0, 4), UDim2.fromOffset(80, 25), Colors.Muted)
                 readout.TextXAlignment = Enum.TextXAlignment.Right
-                local track = button(frame, "", UDim2.fromOffset(12, 36), UDim2.new(1, -24, 0, 16), Colors.Panel)
-                local fill = round(create("Frame", track, {BackgroundColor3 = accent, BorderSizePixel = 0}))
+                readout.TextColor3 = accent
+                local track = button(frame, "", UDim2.fromOffset(12, 32), UDim2.new(1, -24, 0, 8), Colors.Panel)
+                local fill = create("Frame", track, {BackgroundColor3 = accent, BorderSizePixel = 0})
                 local value, activeInput
                 local api = {}
                 function api:Set(nextValue, silent)
@@ -364,7 +448,7 @@ function Library:CreateWindow(config)
                 local frame = row(0)
                 frame.AutomaticSize = Enum.AutomaticSize.Y
                 stack(frame, 4)
-                local control = button(frame, options.Name or "Dropdown", UDim2.new(), UDim2.new(1, 0, 0, 40))
+                local control = button(frame, options.Name or "Dropdown", UDim2.new(), UDim2.new(1, 0, 0, 34))
                 local choices = create("Frame", frame, {Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Visible = false})
                 stack(choices, 4)
                 local value
@@ -388,14 +472,14 @@ function Library:CreateWindow(config)
             end
 
             function section:AddInput(options)
-                local frame = row(68)
+                local frame = row(62)
                 text(frame, options.Name or "Input", UDim2.fromOffset(10, 3), UDim2.new(1, -20, 0, 22))
                 local field = round(create("TextBox", frame, {
                     Position = UDim2.fromOffset(10, 28), Size = UDim2.new(1, -20, 0, 32),
                     BackgroundColor3 = Colors.Panel, BorderSizePixel = 0,
                     Text = tostring(options.Default or ""), PlaceholderText = options.Placeholder or "Type here...",
                     TextColor3 = Colors.Text, PlaceholderColor3 = Colors.Muted,
-                    TextSize = 14, Font = Enum.Font.Gotham, ClearTextOnFocus = false,
+                    TextSize = 12, Font = Enum.Font.Gotham, ClearTextOnFocus = false,
                 }))
                 window:Connect(field.FocusLost, function(enterPressed)
                     if not options.EnterOnly or enterPressed then invoke(options.Callback, field.Text, enterPressed) end

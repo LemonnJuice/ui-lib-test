@@ -136,7 +136,7 @@ function Library:CreateWindow(config)
     })
     local sidebar = create("ScrollingFrame", body, {
         Position = UDim2.fromOffset(10, 27),
-        Size = UDim2.new(0.23, -10, 1, -49),
+        Size = UDim2.new(0.23, -10, 1, -37),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         CanvasSize = UDim2.new(),
@@ -146,11 +146,9 @@ function Library:CreateWindow(config)
     local navigation = text(body, "NAVIGATION", UDim2.fromOffset(12, 4), UDim2.new(0.23, -12, 0, 20), Colors.Muted)
     navigation.TextSize = 10
     stack(sidebar)
-    local footer = text(body, "SYSTEM READY  /  " .. (config.ToggleKey or Enum.KeyCode.RightShift).Name:upper() .. " TO TOGGLE", UDim2.new(0, 12, 1, -20), UDim2.new(1, -24, 0, 16), Colors.Muted)
-    footer.TextSize = 10
     local content = create("Frame", body, {
         Position = UDim2.new(0.23, 10, 0, 10),
-        Size = UDim2.new(0.77, -20, 1, -30),
+        Size = UDim2.new(0.77, -20, 1, -20),
         BackgroundTransparency = 1,
     })
 
@@ -242,7 +240,11 @@ function Library:CreateWindow(config)
         end)
     end
 
-    function window:CreateTab(name)
+    function window:CreateTab(name, logo)
+        if type(name) == "table" then
+            logo = name.Logo or name.Icon
+            name = name.Name or "Tab"
+        end
         local tab = {}
         local nav = button(sidebar, "", UDim2.new(), UDim2.new(1, -5, 0, 32))
         nav.AutoButtonColor = false
@@ -252,9 +254,29 @@ function Library:CreateWindow(config)
             BorderSizePixel = 0,
             Visible = false,
         })
-        local number = text(nav, string.format("%02d", #self.Tabs + 1), UDim2.fromOffset(9, 0), UDim2.fromOffset(25, 32), Colors.Muted)
-        number.TextSize = 10
-        local navLabel = text(nav, name, UDim2.fromOffset(35, 0), UDim2.new(1, -39, 1, 0), Colors.Muted)
+        local icon = create("ImageLabel", nav, {
+            BackgroundTransparency = 1,
+            Position = UDim2.fromOffset(10, 7),
+            Size = UDim2.fromOffset(18, 18),
+            ScaleType = Enum.ScaleType.Fit,
+            ImageColor3 = Colors.Muted,
+            Visible = false,
+        })
+        local navLabel = text(nav, name, UDim2.fromOffset(10, 0), UDim2.new(1, -14, 1, 0), Colors.Muted)
+
+        function tab:SetLogo(value)
+            local image = value and tostring(value) or ""
+            if image:match("^%d+$") then
+                image = "rbxassetid://" .. image
+            end
+            icon.Image = image
+            icon.Visible = image ~= ""
+            local offset = icon.Visible and 36 or 10
+            navLabel.Position = UDim2.fromOffset(offset, 0)
+            navLabel.Size = UDim2.new(1, -offset - 4, 1, 0)
+        end
+        tab:SetLogo(logo)
+        tab.Icon = icon
         local page = create("ScrollingFrame", content, {
             Size = UDim2.fromScale(1, 1),
             BackgroundTransparency = 1,
@@ -269,7 +291,6 @@ function Library:CreateWindow(config)
         tab.Button = nav
         tab.Marker = marker
         tab.Label = navLabel
-        tab.Number = number
         table.insert(self.Tabs, tab)
 
         function tab:Select()
@@ -279,7 +300,7 @@ function Library:CreateWindow(config)
                 other.Marker.Visible = selected
                 animate(other.Button, {BackgroundColor3 = selected and Colors.Control or Colors.Panel})
                 animate(other.Label, {TextColor3 = selected and Colors.Text or Colors.Muted})
-                animate(other.Number, {TextColor3 = selected and accent or Colors.Muted})
+                animate(other.Icon, {ImageColor3 = selected and accent or Colors.Muted})
             end
         end
         window:Connect(nav.Activated, function() tab:Select() end)
